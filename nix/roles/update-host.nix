@@ -51,6 +51,10 @@ let
             echo "created $dir"
           fi
           runuser -u git -- git -C "$dir" symbolic-ref HEAD ${lib.escapeShellArg "refs/heads/${branch}"}
+          # Nix fetches a locked input by its commit. Without this only branch
+          # tips are served, so every night fails once the branch moves past
+          # the commit terranse's lock names.
+          runuser -u git -- git -C "$dir" config uploadpack.allowReachableSHA1InWant true
         '') repos
       )}
 

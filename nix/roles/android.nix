@@ -326,6 +326,12 @@ in
 
     environment.systemPackages = [ android-launch ];
 
+    # 32-bit Android keeps a lock's owner in 16 bits, so a thread numbered past
+    # 65535 deadlocks on a lock it already holds. The video decoder is 32-bit:
+    # once Android's thread numbers climbed that far (about 1.5 h of use),
+    # every video stayed black until Android restarted (waydroid#2486).
+    boot.kernel.sysctl."kernel.pid_max" = 65535;
+
     # Who may ask is decided by the socket's group, so the session never holds
     # root itself, not even for one command.
     users.groups.android-launch = { };
