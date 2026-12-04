@@ -150,7 +150,34 @@ in
           token = ref "HA_TOKEN";
           tv = "media_player.android_tv_2";
           receiver = "media_player.marantz_sr6009";
+          # The Home screen: one row per room on this floor, the house row,
+          # and the moods. The moods are HA scenes and a script, so they can
+          # be changed in the HA app without a new build.
+          floor = "entreplan";
+          house = [
+            "lock.ytterdorr"
+            "light.android_tv_ambilight"
+            "media_player.marantz_sr6009"
+          ];
+          moods = [
+            "scene.home_player_film"
+            "scene.home_player_mys"
+            "scene.home_player_allt_ljust"
+            "script.home_player_godnatt"
+          ];
+          # The TV's own switches and media players are the TV itself, run
+          # from the house row and the remote, not things to press here.
+          hidden = [
+            "switch.android_tv_screen_state"
+            "switch.android_tv_ambilight_hue"
+            "media_player.android_tv"
+            "media_player.android_tv_2"
+          ];
         };
+
+        # Films and games started after 19:00 on the TV dim the living room;
+        # pause raises the lights and the end restores them.
+        evening_lights.enabled = true;
       };
     };
 
