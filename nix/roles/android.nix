@@ -330,7 +330,34 @@ in
     # 65535 deadlocks on a lock it already holds. The video decoder is 32-bit:
     # once Android's thread numbers climbed that far (about 1.5 h of use),
     # every video stayed black until Android restarted (waydroid#2486).
-    boot.kernel.sysctl."kernel.pid_max" = 65535;
+    # The limit has to be set inside Android's own PID namespace: since Linux
+    # 6.14 each namespace has its own pid_max and a new one starts at 4194304
+    # whatever the host's is, and Android cannot write it from inside because
+    # its /proc/sys is read-only. Each session gets a new namespace, so this
+    # keeps watching for as long as the container service runs.
+    systemd.services.waydroid-pid-max = {
+      description = "Keep Android's thread numbers below 65536";
+      wantedBy = [ "waydroid-container.service" ];
+      after = [ "waydroid-container.service" ];
+      partOf = [ "waydroid-container.service" ];
+      path = [
+        pkgs.coreutils
+        pkgs.lxc
+        pkgs.util-linux
+      ];
+      script = ''
+        while true; do
+          pid=$(lxc-info -P /var/lib/waydroid/lxc -n waydroid -p -H 2>/dev/null || true)
+          if [ -n "$pid" ] \
+            && [ "$(nsenter -t "$pid" -p -- cat /proc/sys/kernel/pid_max 2>/dev/null)" != 65535 ] \
+            && echo 65535 | nsenter -t "$pid" -p -- tee /proc/sys/kernel/pid_max >/dev/null; then
+            echo "Capped pid_max at 65535 in the Android started as $pid"
+          fi
+          sleep 10
+        done
+      '';
+      serviceConfig.Restart = "always";
+    };
 
     # Who may ask is decided by the socket's group, so the session never holds
     # root itself, not even for one command.
